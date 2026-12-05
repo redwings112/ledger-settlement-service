@@ -1,0 +1,66 @@
+name: release
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run test:unit
+
+  integration-tests:
+    needs: [lint, unit-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: settlement_test_db
+          POSTGRES_USER: ledger_test
+          POSTGRES_PASSWORD: ledger_test_pw
+        ports:
+          - 55432:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Run migrations and integration suite
+        env:
+          DATABASE_URL: postgres://ledger_test:ledger_test_pw@127.0.0.1:55432/settlement_test_db
+        run: npm run migrate && npm run test:integration
+
+  build-and-push:
+    needs: [integration-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container image
+        run: docker build -t ghcr.io/sample-org/ledger-settlement-service:${{ github.sha }} .
