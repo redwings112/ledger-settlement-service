@@ -1,0 +1,23 @@
+{
+  "name": "ledger-settlement-service",
+  "version": "0.4.2",
+  "private": true,
+  "description": "Synthetic ledger settlement batch service with flaky release pipeline fixture",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "lint": "tsc --noEmit",
+    "migrate": "node -r ts-node/register src/migrate.ts",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:integration": "node --test tests/integration/*.test.ts"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}
